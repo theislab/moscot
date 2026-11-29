@@ -372,6 +372,10 @@ class GraphOTTOutput(OTTOutput):
     def shape(self) -> Tuple[int, int]:  # noqa: D102
         return self._shape
 
+    @property
+    def transport_matrix(self) -> ArrayLike:  # noqa: D102
+        return self._output.matrix[: self.shape[0], self.shape[0] :]
+
     def _expand_data(self, x: jnp.ndarray, forward: bool) -> jnp.ndarray:
         if forward:
             shape = (self.shape[1],) if x.ndim == 1 else (self.shape[1], x.shape[1])
