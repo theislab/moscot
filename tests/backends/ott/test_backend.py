@@ -21,7 +21,7 @@ from ott.solvers.quadratic.gromov_wasserstein_lr import LRGromovWasserstein
 from moscot._types import ArrayLike, Device_t
 from moscot.backends.ott import GWSolver, SinkhornSolver
 from moscot.backends.ott._utils import InitializerResolver, alpha_to_fused_penalty
-from moscot.backends.ott.output import OTTOutput
+from moscot.backends.ott.output import GraphOTTOutput, OTTOutput
 from moscot.base.output import BaseDiscreteSolverOutput, _mass_select_block
 from moscot.base.solver import O, OTSolver
 from moscot.utils.tagged_array import Tag, TaggedArray
@@ -387,6 +387,26 @@ class TestSolverOutput:
                 _ = solver(a=jnp.ones(len(x)) / len(x), b=jnp.ones(len(x)) / len(x), xy=(x, x), device=device)
         else:
             _ = solver(a=jnp.ones(len(x)) / len(x), b=jnp.ones(len(x)) / len(x), xy=(x, x), device=device)
+
+    def test_graph_output_transport_matrix(self) -> None:
+        rng = np.random.default_rng(0)
+        n, m = 7, 11
+        w = np.abs(rng.normal(size=(n + m, n + m)))
+        w = (w + w.T) / 2.0
+        np.fill_diagonal(w, 0.0)
+        xy = TaggedArray(data_src=w, tag=Tag.GRAPH, cost="geodesic")
+
+        solver = SinkhornSolver(lse_mode=False)
+        out = solver(a=jnp.ones(n) / n, b=jnp.ones(m) / m, xy=xy, epsilon=1.0)
+        assert isinstance(out, GraphOTTOutput)
+        assert out.shape == (n, m)
+
+        tm = out.transport_matrix
+        assert tm.shape == out.shape
+        np.testing.assert_allclose(tm.sum(axis=1), out.a, rtol=RTOL, atol=ATOL)
+        np.testing.assert_allclose(tm.sum(axis=0), out.b, rtol=RTOL, atol=ATOL)
+        np.testing.assert_allclose(tm, out.push(jnp.eye(n), scale_by_marginals=False).T, rtol=RTOL, atol=ATOL)
+        np.testing.assert_allclose(tm, out.pull(jnp.eye(m), scale_by_marginals=False), rtol=RTOL, atol=ATOL)
 
 
 class TestOutputPlotting(PlotTester, metaclass=PlotTesterMeta):
