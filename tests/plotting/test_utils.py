@@ -3,17 +3,27 @@ from typing import List, Optional
 import pytest
 
 import numpy as np
+import pandas as pd
 
 import matplotlib as mpl
 
 from anndata import AnnData
 
 import moscot as msc
-from moscot.plotting._utils import _input_to_adatas
+from moscot.plotting._utils import _input_to_adatas, set_palette
 from tests._utils import Problem
 
 
 class TestMoscotPl:
+    def test_set_palette(self):
+        adata = AnnData(np.zeros((3, 1)))
+        adata.obs["group"] = pd.Categorical(["a", "b", "a"])
+        set_palette(adata, key="group")
+        colors = adata.uns["group_colors"]
+        assert len(colors) == 2
+        assert all(mpl.colors.is_color_like(color) for color in colors)
+        assert colors[0] != colors[1]
+
     def test_input_to_adatas_problem(self, adata_time: AnnData):
         p = Problem(adata_time)
         adata1, adata2 = _input_to_adatas(p)
