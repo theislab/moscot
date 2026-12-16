@@ -26,9 +26,18 @@ from mpl_toolkits.axes_grid1 import make_axes_locatable
 
 import scanpy as sc
 from anndata import AnnData
-from scanpy.plotting._utils import (
-    add_colors_for_categorical_sample_annotation as add_color_palette,
-)
+
+try:
+    from scanpy.plotting._utils import (
+        add_colors_for_categorical_sample_annotation as add_color_palette,
+    )
+except ModuleNotFoundError as exc:
+    if exc.name != "scanpy.plotting._utils":
+        raise
+    # Scanpy 1.13 moved the palette helpers to the legacy plotting namespace.
+    from scanpy.plotting.legacy._utils import (
+        add_colors_for_categorical_sample_annotation as add_color_palette,
+    )
 
 if TYPE_CHECKING:
     from moscot.base.problems import CompoundProblem
